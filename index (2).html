@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>수명결</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#09080a;--paper:#ece4d4;--ink:#d6cdbd;--dim:#8a8276;--red:#a3242a;--gold:#c8a866;--line:#2e292b;--felt:#0f1a16}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:'Noto Serif KR','Nanum Myeongjo','Batang',serif;overflow:hidden}
+button{font-family:inherit;cursor:pointer}
+.screen{display:none;position:fixed;inset:0;max-width:640px;margin:0 auto}
+.screen.on{display:flex}
+.btn{background:rgba(0,0,0,.35);border:1px solid var(--gold);color:var(--paper);padding:13px 26px;font-size:16px;min-width:200px;letter-spacing:.15em}
+.btn:active{background:rgba(200,168,102,.2)}
+.btn.ghost{border-color:#4a423c;color:var(--dim)}
+.btn:disabled{opacity:.35}
+
+/* 타이틀 */
+#title{flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#2a0f12 0%,#09080a 65%)}
+.bigbg{position:absolute;font-size:30vmin;font-weight:900;color:#fff;opacity:.04;pointer-events:none;white-space:nowrap}
+h1{margin:0;font-size:68px;font-weight:900;letter-spacing:.3em;padding-left:.3em;color:var(--paper);text-shadow:0 0 30px rgba(163,36,42,.6)}
+.pre{font-size:12px;letter-spacing:.5em;color:var(--dim)}
+.sub{color:var(--gold);letter-spacing:.3em;font-size:14px;margin:10px 0 36px}
+.tbox{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.ember{position:absolute;bottom:-10px;width:3px;height:3px;border-radius:50%;background:#e0743a;box-shadow:0 0 6px #e0743a;animation:rise linear infinite;opacity:.7}
+@keyframes rise{to{transform:translateY(-105vh) translateX(30px);opacity:0}}
+
+/* 캐릭터 선택 */
+#select{flex-direction:column;padding:18px 14px;overflow-y:auto}
+#select h2{text-align:center;color:var(--gold);letter-spacing:.25em;font-weight:600;margin:6px 0 4px;font-size:20px}
+#select .hint{text-align:center;color:var(--dim);font-size:13px;margin-bottom:14px}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cc{border:1px solid #3a3330;background:rgba(255,255,255,.02);padding:14px 10px;text-align:center;transition:.15s}
+.cc.sel{border-color:var(--gold);background:rgba(200,168,102,.08);box-shadow:0 0 18px rgba(200,168,102,.2)}
+.mask{width:62px;height:62px;border-radius:50%;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;border:2px solid;background:radial-gradient(circle at 50% 35%,#2a2420,#0c0a0b)}
+.cc .nm{font-size:18px;color:var(--paper);font-weight:600}
+.cc .hs{font-size:12px;color:var(--gold);margin:2px 0 6px}
+.cc .bl{font-size:12px;color:var(--dim);line-height:1.6;min-height:58px}
+.cc .sk{font-size:12px;margin-top:8px;padding-top:8px;border-top:1px dashed #3a3330;color:#b9c9d6;line-height:1.55}
+#select .go{margin:16px auto 6px;display:block}
+
+/* 대결 화면 */
+#duel{flex-direction:column}
+.opp,.me{padding:10px 12px;background:rgba(0,0,0,.45)}
+.opp{border-bottom:1px solid var(--line)}
+.me{border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:10px}
+.mini{width:44px;height:44px;font-size:22px;margin:0;flex:none}
+.who{flex:1;min-width:0}
+.who .n{font-size:15px;color:var(--paper);font-weight:600}
+.who .h{font-size:11px;color:var(--dim)}
+.life{font-size:20px;font-weight:900;color:#e8c27a;white-space:nowrap}
+.life small{font-size:11px;color:var(--dim);font-weight:400}
+.mana{display:flex;gap:3px;margin-top:3px}
+.mana i{width:9px;height:9px;transform:rotate(45deg);background:#2a3340;border:1px solid #3d4a5a}
+.mana i.on{background:#6fa8dc;border-color:#9cc7ee;box-shadow:0 0 5px #6fa8dc}
+.backs{display:flex;gap:3px}
+.back{width:20px;height:31px;border-radius:3px;background:repeating-linear-gradient(45deg,#7a1a1d 0 4px,#5c1215 4px 8px);border:1px solid #a33}
+.bubble{margin-top:8px;font-size:14px;color:var(--paper);background:#1a1517;border:1px solid #3a3030;padding:8px 12px;border-radius:2px;min-height:20px;line-height:1.6;display:none}
+.bubble.on{display:block;animation:fi .3s}
+@keyframes fi{from{opacity:0;transform:translateY(-4px)}}
+.ohand{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.ohand .card{width:50px;height:78px}
+.ohand .card .cg{font-size:22px;margin-top:20px}
+.intel{margin-top:6px;text-align:center;font-size:13px;color:#9cc7ee}
+
+.table{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 12px;background:radial-gradient(ellipse at 50% 50%,#14231d 0%,#0a100d 70%);overflow:hidden;min-height:0}
+.scale{position:absolute;top:0;left:0;right:0;height:5px;background:#3a1517}
+.scale i{display:block;height:100%;background:linear-gradient(90deg,#c8a866,#e8c27a);transition:width .6s}
+.thead{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--dim)}
+.thead b{color:var(--gold);font-weight:600}
+.thead button{background:none;border:1px solid #3a4a40;color:#9fb8a8;font-size:12px;padding:4px 9px}
+.waiting{color:#5f7a6c;font-size:14px;text-align:center;line-height:1.8}
+.artifact{width:64px;height:64px;border-radius:50%;margin:0 auto 12px;background:radial-gradient(circle at 45% 40%,#3a2a3a,#050305 70%);box-shadow:0 0 30px rgba(163,36,42,.5);animation:beat 1.8s infinite}
+@keyframes beat{50%{transform:scale(1.08);box-shadow:0 0 45px rgba(163,36,42,.8)}}
+.reveal{width:100%;max-width:420px}
+.rvcards{display:flex;justify-content:space-around;align-items:center}
+.rvcards .vs{font-size:13px;color:var(--dim)}
+.rvcol{text-align:center}
+.rvcol .lb{font-size:12px;color:var(--dim);margin-bottom:4px}
+.flip{animation:flip .5s ease-out both}
+@keyframes flip{from{transform:rotateY(90deg)}to{transform:none}}
+table.bd{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
+table.bd td{padding:3px 6px;text-align:center;border-bottom:1px solid #1e2c25}
+table.bd td:first-child{color:var(--dim);font-size:12px}
+table.bd tr.tot td{font-size:17px;font-weight:900;color:var(--paper);border-bottom:none}
+.pos{color:#8fd19e}.neg{color:#e07a7a}
+.res{text-align:center;margin-top:8px;font-size:15px;line-height:1.6}
+.res b.w{color:#e8c27a}.res b.l{color:#e07a7a}
+.notes{text-align:center;font-size:12px;color:#9cc7ee;margin-top:4px;line-height:1.6}
+
+.hand{display:flex;gap:8px;justify-content:center;margin:8px 0 4px}
+.card{width:70px;height:110px;border-radius:6px;border:3px solid #7a1a1d;background:linear-gradient(170deg,#f3eadb,#dccdb0);color:#2a1a12;position:relative;display:flex;flex-direction:column;align-items:center;box-shadow:0 3px 8px rgba(0,0,0,.6);transition:transform .15s,box-shadow .15s;flex:none}
+.card .gr{position:absolute;top:3px;left:5px;font-size:13px;font-weight:900}
+.card .sc{position:absolute;top:4px;right:5px;font-size:10px;color:#7a1a1d}
+.card .cg{font-size:32px;font-weight:900;margin-top:26px;line-height:1}
+.card .cn{position:absolute;bottom:17px;font-size:12px;font-weight:600}
+.card .at{position:absolute;bottom:4px;font-size:9.5px;color:#6a5a48}
+.g-S .gr{color:#b8860b;text-shadow:0 0 4px rgba(220,170,40,.6)}.g-S{border-color:#b8860b}
+.g-A .gr{color:#a3242a}.g-B .gr{color:#2d5a3d}.g-C .gr{color:#3a4a6a}.g-D .gr{color:#6a6a6a}
+.card.sel{transform:translateY(-10px);box-shadow:0 0 0 2px var(--gold),0 10px 22px rgba(200,168,102,.5)}
+.card.big{width:78px;height:122px}
+.card.big .cg{font-size:36px;margin-top:30px}
+.shint{text-align:center;font-size:12px;color:#9fb8a8;min-height:18px;line-height:1.5}
+.ctrl{display:flex;gap:6px;align-items:center;margin-top:6px}
+.ctrl .sb{background:#141012;border:1px solid #4a423c;color:var(--paper);width:40px;height:42px;font-size:20px}
+.betv{flex:1;text-align:center;border:1px solid #4a3f33;height:42px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:#e8c27a;background:#120e0f}
+.betv small{font-size:11px;color:var(--dim);font-weight:400;margin-left:4px}
+.ctrl .ai{background:#141012;border:1px solid #6a2a2a;color:#e07a7a;height:42px;padding:0 10px;font-size:13px}
+.actrow{display:flex;gap:6px;margin-top:6px}
+.skill{flex:1;background:#0f1620;border:1px solid #3d5a7a;color:#b9d6f0;padding:10px 6px;font-size:13px;line-height:1.3}
+.skill.used{background:#1c3550;border-color:#9cc7ee}
+.skill:disabled{opacity:.35}
+.decl{flex:1.3;background:#2a0f12;border:1px solid var(--red);color:var(--paper);padding:10px;font-size:16px;letter-spacing:.2em;font-weight:600}
+.decl:disabled{opacity:.35}
+
+/* 대화 */
+#dlg{display:none;position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);flex-direction:column;justify-content:flex-end;max-width:640px;margin:0 auto}
+#dlg.on{display:flex}
+#dlg .bgm{position:absolute;top:22%;left:50%;transform:translateX(-50%);font-size:150px;font-weight:900;opacity:.07;pointer-events:none}
+.dbox{margin:12px;background:#120e10;border:1px solid #4a3f33;padding:16px 16px 26px;min-height:130px;position:relative;animation:fi .25s}
+.dbox .dn{color:var(--gold);font-size:13px;letter-spacing:.2em;margin-bottom:6px}
+.dbox .dt{font-size:16.5px;line-height:1.8;color:var(--paper)}
+.dbox .dt.nar{color:var(--ink)}
+.dbox .nx{position:absolute;right:12px;bottom:6px;font-size:11px;color:var(--dim);animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.2}}
+
+/* 모달 */
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:50;align-items:center;justify-content:center;padding:16px}
+.modal.on{display:flex}
+.mbox{background:#131012;border:1px solid #4a3f33;padding:22px 18px;max-width:460px;width:100%;max-height:88vh;overflow-y:auto}
+.mbox h3{margin:0 0 12px;color:var(--gold);letter-spacing:.2em;font-weight:600;text-align:center}
+.mbox p,.mbox li{font-size:14px;line-height:1.8}
+.mbox ul{padding-left:18px;margin:6px 0}
+.mbox .btn{display:block;margin:16px auto 0}
+.aff{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}
+.aff td{border:1px solid #2e2829;padding:6px;text-align:center}
+.end h2{text-align:center;font-size:26px;letter-spacing:.3em;margin:0 0 12px}
+#toast{position:fixed;left:50%;top:16%;transform:translate(-50%,-50%);background:#1b1618;border:1px solid var(--gold);color:var(--paper);padding:12px 20px;font-size:15px;z-index:60;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center}
+#toast.on{opacity:1}
+.shake{animation:shk .35s}
+@keyframes shk{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+
+.card .fx{position:absolute;bottom:4px;left:2px;right:2px;font-size:8px;white-space:nowrap;overflow:hidden;color:#5a4a3a;line-height:1.25;text-align:center}
+.card .cn{bottom:19px}
+.card.big .fx{font-size:9px}
+.used{display:flex;gap:4px;align-items:center;font-size:11px;color:var(--dim);margin-top:5px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:2px;padding:1px 6px;border:1px solid #3a3330;border-radius:10px;font-size:11px;color:var(--ink)}
+.intelbox{width:100%;max-width:420px;text-align:center;border:1px solid #2f4a5a;background:rgba(20,40,55,.35);padding:10px;margin:8px 0;font-size:14px;color:#b9d6f0;line-height:1.7}
+.commit{display:flex;align-items:center;gap:12px;justify-content:center}
+.ask{display:flex;gap:6px;margin-top:6px}
+.ask button{flex:1}
+.pickrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0}
+</style>
+</head>
+<body>
+
+<div id="title" class="screen on">
+  <div id="embers"></div>
+  <div class="bigbg">壽命決</div>
+  <div class="tbox">
+    <div class="pre">NOAH · 本館 地下</div>
+    <h1>수명결</h1>
+    <div class="sub">목숨을 건 도박</div>
+    <button class="btn" id="bStart">게임 시작</button>
+    <button class="btn ghost" id="bRules1">규칙</button>
+    <div style="font-size:12px;color:#5d5650;margin-top:14px">배경음악이 있습니다 (인터넷 연결 필요)</div>
+  </div>
+</div>
+
+<div id="select" class="screen">
+  <h2>가면을 고르게</h2>
+  <div class="hint">한 명을 고르면, 나머지 셋과 차례로 수명결을 벌입니다.</div>
+  <div class="cgrid" id="cgrid"></div>
+  <button class="btn go" id="bPick" disabled>이 가면을 쓴다</button>
+</div>
+
+<div id="duel" class="screen">
+  <div class="opp" id="opp"></div>
+  <div class="table" id="table"></div>
+  <div class="me" id="me"></div>
+</div>
+
+<div id="dlg"><div class="bgm" id="dlgBg"></div><div class="dbox" id="dbox"><div class="dn" id="dn"></div><div class="dt" id="dt"></div><div class="nx">▼ 터치</div></div></div>
+
+<div id="rules" class="modal"><div class="mbox">
+  <h3>수명결의 규칙</h3>
+  <ul>
+    <li>수명결은 <b>1:1</b>로 벌어진다.</li>
+    <li>각자 다섯 종류의 패 중 <b>3장</b>을 무작위로 받는다. 같은 패가 겹칠 수도 있고, 운이 나쁘면 가장 낮은 패만 들어올 수도 있다.</li>
+    <li>매 라운드 손패 중 1장을 내고, 걸 수명과 함께 비공개로 선언한다.</li>
+    <li><b>총합 = 등급 점수 + 수명 배팅(1년 = +1) + 상성 점수</b></li>
+    <li>등급 점수: S 10 · A 8 · B 6 · C 4 · D 2</li>
+    <li>상성 점수: 이기면 <b>+3</b>, 지면 <b>−1</b>. 그 라운드에 맞붙은 두 패 사이에만 적용된다.</li>
+    <li>총합이 높은 쪽이 이긴다. 진 쪽은 자신이 건 수명을 이긴 쪽에게 넘긴다. 비기면 수명을 주고받지 않고 다음 라운드로 넘어간다.</li>
+    <li>중간에 합의로 멈추거나 3라운드를 넘겨 이어 갈 수 없다.</li>
+    <li>걸 수 있는 수명은 <b>최소 5년, 최대 10년</b>이다.</li>
+    <li>한 결은 <b>3판 2선승제</b>다. 라운드를 먼저 두 번 이긴 쪽이 그 결의 승자가 되고, 결은 그 자리에서 끝난다. 비긴 라운드는 승수에 들어가지 않는다. 3라운드가 끝나도 2승이 없으면 라운드를 더 많이 이긴 쪽이 이기고, 같으면 비긴다.</li>
+    <li><b>수명은 무슨 일이 있어도 최소 1년은 남는다.</b> 잃을 수명이 남은 수명보다 많으면 1년만 남기고 잃는다.</li>
+    <li>시작 수명은 인물마다 20~25년 사이에서 정해진다. <b>결이 끝날 때마다 수명은 모두 원래대로 돌아간다.</b></li>
+  </ul>
+  <p style="margin:12px 0 4px;color:var(--gold)">패 · 등급 · 효과</p>
+  <table class="aff" id="fxTable"></table>
+  <p style="font-size:13px;color:var(--dim)">멧돼지의 무효화는 모든 패에 적용되며, 효과가 부딪치면 무효화가 가장 먼저다.</p>
+  <p style="margin:12px 0 4px;color:var(--gold)">상성</p>
+  <table class="aff" id="affTable"></table>
+  <button class="btn" id="bRulesClose">닫기</button>
+</div></div>
+
+<div id="ending" class="modal"><div class="mbox end">
+  <h2 style="color:var(--gold)">결과</h2>
+  <div id="endTxt" style="text-align:center;line-height:1.9"></div>
+  <button class="btn" id="bEndTitle">처음으로</button>
+</div></div>
+
+<div id="ytwrap" style="position:fixed;left:-400px;top:0;width:200px;height:120px;opacity:0;pointer-events:none"><div id="yt"></div></div>
+<div id="toast"></div>
+<script>
+/* =========================================================
+   수명결 — 노아 가문 본관 지하의 도박
+   ========================================================= */
+const $=s=>document.querySelector(s);
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const josa=(w,a,b)=>{const c=w.charCodeAt(w.length-1)-44032;return (c>=0&&c<=11171&&c%28)?w+a:w+b};
+
+/* ---------- 패 ---------- */
+const SW=0,CR=1,DE=2,BF=3,BO=4; // 제비 두루미 사슴 나비 멧돼지
+const KINDS=[
+  {n:'제비',g:'燕',gr:'B',s:6,col:'#2f5d8a',fx:'상대 배팅 수명을 미리 엿본다',sh:'배팅 엿보기'},
+  {n:'두루미',g:'鶴',gr:'A',s:8,col:'#1d1d1d',fx:'패배 시 손실 수명 절반 / 승리 시 2배 획득',sh:'패배½ · 승리×2'},
+  {n:'사슴',g:'鹿',gr:'C',s:4,col:'#8a4a22',fx:'상대 패의 중복 여부를 간파한다',sh:'중복 간파'},
+  {n:'나비',g:'蝶',gr:'S',s:10,col:'#8b2c6a',fx:'이전에 사용한 패 1장 재사용',sh:'이전 패 재사용'},
+  {n:'멧돼지',g:'猪',gr:'D',s:2,col:'#4f5f22',fx:'상대 효과 무효화, 수치 대결 강제',sh:'효과 무효화'}
+];
+// 상성: 제비>멧돼지, 두루미>사슴, 나비>제비, 멧돼지>두루미, 사슴>나비
+const BEAT={0:4,1:2,3:0,4:1,2:3};
+const beats=(a,b)=>BEAT[a]===b;
+const loserOf=a=>Number(Object.keys(BEAT).find(k=>BEAT[k]===a));
+const aff=(a,b)=>beats(a,b)?3:beats(b,a)?-1:0;
+const deal=()=>[rnd(5),rnd(5),rnd(5)];
+function cardHTML(k,extra=''){
+  const K=KINDS[k];
+  return `<div class="card g-${K.gr} ${extra}"><div class="gr">${K.gr}</div><div class="sc">${K.s}점</div>
+    <div class="cg" style="color:${K.col}">${K.g}</div><div class="cn">${K.n}</div><div class="fx">${K.sh}</div></div>`;
+}
+const chip=k=>`<span class="chip" style="color:${KINDS[k].col==='#1d1d1d'?'#ddd':KINDS[k].col}">${KINDS[k].g} ${KINDS[k].n}</span>`;
+
+/* ---------- 인물 ---------- */
+const CH={
+  klaes:{name:'클레스',house:'제비관 계승자 · 회계 감시관',mask:'제비 가면',glyph:'燕',col:'#8fb0d8',
+    blurb:'"아버지"와 친분이 있다고 하는 회계 감시관. 노아의 외부인이다.'},
+  chason:{name:'체이슨',house:'두루미관 주인',mask:'두루미 가면',glyph:'鶴',col:'#9fb8c8',
+    blurb:'입적된 "아버지"의 자식. 두루미관의 주인이 되었다.'},
+  rosalie:{name:'로잘리',house:'사슴관 주인',mask:'사슴 가면',glyph:'鹿',col:'#c98a5a',
+    blurb:'7살 때부터 사슴관을 이끌어 온 주인. 하지만 방계라 자식은 될 수 없다.'},
+  serpang:{name:'세르팡',house:'멧돼지관 주인',mask:'멧돼지 가면',glyph:'猪',col:'#a8b86a',
+    blurb:'3개월 전에 멧돼지관의 주인이 된 "아버지"의 적장자.'}
+};
+const IDS=['klaes','chason','rosalie','serpang'];
+
+/* ---------- 대사 ---------- */
+const ENCOUNTER={
+  klaes:'아아, 자네가 상대로군! 어쩌다 제비관을 계승한 몸이지만 최선을 다하지.',
+  chason:'(고개를 까딱여 인사한다.)',
+  rosalie:'어머, 당신이 제 상대인가요? 잘 부탁드려요.',
+  serpang:'이번에는 괴물 같은 거 안 튀어나오겠지...'
+};
+const REACT={
+  klaes:{win:['하핫! 역시 화끈하게 가야하지 않겠어?'],
+    lose:['너무 가버린 모양인데...'],
+    tie:['비겼군. 다음 라운드에서 보세.']},
+  chason:{win:['제 승리입니다.'],
+    lose:['좋으십니까?'],
+    tie:['무승부. 다음 라운드로 넘어가죠.']},
+  rosalie:{win:['제가 이겼네요. 이제 수명을 주세요.'],
+    lose:['아쉽게 져버렸군요.'],
+    tie:['비겼네요. 다음엔 제가 이길게요.']},
+  serpang:{win:['내가 뭐랬어, 이긴다고 했죠?'],
+    lose:['이, 이게 아닌데...'],
+    tie:['비겼네요. 이런 건 재미없는데.']}
+};
+const ENDING={
+  klaes:[['클레스','얼떨결에 제비관을 이은 것 치곤 잘했지 않나?'],['어머니','......'],['클레스','다음엔 더 스릴 있는 승부를 해보지.']],
+  chason:[['체이슨','수고하셨습니다.'],['칸','하하. 여전히 성실하군.'],['체이슨','(고개를 까딱인다.)']],
+  rosalie:[['로잘리','어머, 벌써 끝났네요.'],['칸','끝까지 웃음을 유지하는데, 배짱인가?'],['로잘리','웃는 쪽이 수명이 길다고 배웠거든요.']],
+  serpang:[['세르팡','피로 증명할 필요도 없었어요.'],['칸',"과연 '아버지'는 어찌 대답하셨을지."],['세르팡','자랑스러워하셨겠죠, 분명.']]
+};
+
+/* ---------- 상태 ---------- */
+const rollLife=()=>20+rnd(6); // 20~25
+const MIN_BET=5,MAX_BET=10;
+let G=null;
+
+function newRun(pc){
+  G={pc,order:shuffle(IDS.filter(i=>i!==pc)),duel:0,pBase:rollLife(),totalRounds:0,record:[],seenP:[]};
+  dialogue([
+    [null,'본관 지하. 촛불이 둥근 탁자를 둘러싸고 있다. 탁자 한가운데, 맥박처럼 뛰는 검은 돌. 노아가 보유한 고대의 아티팩트다.'],
+    ['칸','오령관의 계승자에게는 이 판에 앉을 의무가 있네. "아버지"께서 정하신 규칙이지.'],
+    ['칸','판 위에서 수명은 화폐일세. 정당하게 걸고, 정당하게 잃게. 다만 아티팩트는 마지막 한 해만큼은 거두지 않네.'],
+    [null,`당신은 ${CH[pc].mask}을 쓴다. 차가운 안쪽이 얼굴에 달라붙는다.`],
+    [null,`아티팩트가 당신의 수명을 센다. ${G.pBase}년.`]
+  ],startDuel);
+}
+function startDuel(){
+  const o=G.order[G.duel];G.opp=o;G.oLife=rollLife();G.oStart=G.oLife;G.pLife=G.pBase;G.pStart=G.pLife;
+  G.round=0;G.pW=0;G.oW=0;G.handP=deal();G.handO=deal();G.usedP=[];G.usedO=[];
+  show('duel');
+  const P=CH[G.pc],O=CH[o];
+  dialogue([
+    ['칸',`제${G.duel+1}결. ${josa(P.name,'과','와')} ${O.name}. 가면을 바로 쓰게.`],
+    [null,`${josa(O.name,'이','가')} 맞은편 자리에 앉는다. ${O.mask}. 가면 너머의 눈이 웃고 있는지, 아닌지 알 수 없다. 아티팩트가 센 수명은 ${G.oLife}년.`],
+    [O.name,ENCOUNTER[o]],
+    ['칸','패를 나누지. 각자 세 장일세. 겹칠 수도 있고, 가장 낮은 패만 들어올 수도 있네. 그것도 운명이지.']
+  ],beginRound,O.glyph);
+}
+function beginRound(){
+  G.round++;G.totalRounds++;
+  Object.assign(G,{phase:'select',sel:null,oSel:null,pBet:MIN_BET,oBet:null,oDefer:false,intel:'',res:null,bubble:'',pBfPending:false});
+  render();
+}
+
+/* ---------- AI ---------- */
+// 모든 상대가 같은 방식으로 둔다
+function aiChoose(){
+  let best=0,bv=-1e9;
+  G.handO.forEach((k,i)=>{const v=KINDS[k].s+Math.random()*3;if(v>bv){bv=v;best=i}});
+  return best;
+}
+function aiBet(peek){
+  const s=KINDS[G.handO[G.oSel]].s;let b;
+  if(peek!=null)b=peek<=7?peek+3:MIN_BET;
+  else b=s>=8?8+rnd(3):MIN_BET+rnd(3);
+  return Math.max(MIN_BET,Math.min(b,MAX_BET));
+}
+
+/* ---------- 진행 ---------- */
+function commitCard(){
+  if(G.sel==null)return;
+  G.oSel=aiChoose();
+  const pk=G.handP[G.sel],ok=G.handO[G.oSel];
+  G.pFx=ok!==BO;G.oFx=pk!==BO; // 상대가 멧돼지면 내 효과는 무효
+  const bothSw=pk===SW&&ok===SW;
+  G.oDefer=ok===SW&&G.oFx&&!bothSw;
+  if(!G.oDefer)G.oBet=aiBet(null);
+  let intel='';
+  if(pk===SW){
+    if(bothSw&&G.pFx)intel='제비 — 엿보려는 순간, 상대의 시선과 정면으로 부딪쳤다. 아무것도 보지 못했다.';
+    else if(G.pFx)intel=`제비 — 상대의 배팅이 보인다. <b style="color:#e8c27a">${G.oBet}년</b>.`;
+    else intel='제비 — 엿보려 했지만, 무언가 두꺼운 것에 시선이 막혔다.';
+  } else if(pk===DE){
+    if(G.pFx){const dup=new Set(G.handO).size<G.handO.length;intel=`사슴 — 상대의 손패에 겹친 패가 <b style="color:#e8c27a">${dup?'있다':'없다'}</b>.`}
+    else intel='사슴 — 간파하려 했지만, 무언가 두꺼운 것에 막혔다.';
+  }
+  G.intel=intel;G.phase='bet';sfx('flip');render();
+}
+function declare(){
+  if(G.phase!=='bet')return;
+  if(G.oDefer)G.oBet=aiBet(G.pBet);
+  resolve();G.phase='reveal';render();
+}
+function resolve(){
+  const pk=G.handP[G.sel],ok=G.handO[G.oSel];
+  const pa=aff(pk,ok),oa=aff(ok,pk);
+  const pT=KINDS[pk].s+G.pBet+pa,oT=KINDS[ok].s+G.oBet+oa;
+  let out,amt=0,notes=[];
+  if(pT!==oT){
+    const pw=pT>oT,winK=pw?pk:ok,loseK=pw?ok:pk,winFx=pw?G.pFx:G.oFx,loseFx=pw?G.oFx:G.pFx;
+    amt=pw?G.oBet:G.pBet;
+    if(loseK===CR&&loseFx){amt=Math.ceil(amt/2);notes.push(`두루미 — ${pw?'상대':'나'}의 손실이 절반이 되었다`)}
+    if(winK===CR&&winFx){amt*=2;notes.push(`두루미 — ${pw?'나':'상대'}의 획득이 2배가 되었다`)}
+    if(pw){amt=Math.min(amt,G.oLife-1);G.oLife-=amt;G.pLife+=amt;out='win';G.pW++}
+    else{amt=Math.min(amt,G.pLife-1);G.pLife-=amt;G.oLife+=amt;out='lose';G.oW++}
+  } else {out='tie';amt=0}
+  if(pk===BO)notes.unshift('멧돼지 — 상대 패의 효과를 무효화했다');
+  if(ok===BO)notes.unshift('상대의 멧돼지 — 내 패의 효과가 무효화되었다');
+  if(ok===SW&&G.oFx)notes.push(G.oDefer?'상대가 제비로 당신의 배팅을 엿봤다':'상대의 제비가 당신의 제비와 부딪쳐 아무것도 보지 못했다');
+  if(ok===DE&&G.oFx)notes.push('상대가 사슴으로 당신 손패의 중복 여부를 간파했다');
+  // 사용한 패 처리
+  const prevP=G.usedP.slice(),prevO=G.usedO.slice();
+  G.handP.splice(G.sel,1);G.usedP.push(pk);G.handO.splice(G.oSel,1);G.usedO.push(ok);G.seenP.push(pk);
+  if(ok===BF&&G.oFx&&prevO.length){
+    let bi=0;prevO.forEach((k,i)=>{if(KINDS[k].s>KINDS[prevO[bi]].s)bi=i});
+    const k=prevO[bi];G.usedO.splice(G.usedO.indexOf(k),1);G.handO.push(k);notes.push(`상대가 나비로 이전에 쓴 ${KINDS[k].n} 패를 다시 손에 넣었다`);
+  }
+  G.pBfPending=pk===BF&&G.pFx&&prevP.length>0;
+  G.pBfPool=prevP;
+  if(pk===BF&&G.pFx&&!prevP.length)notes.push('나비 — 아직 이전에 쓴 패가 없어 효과가 없었다');
+  if(ok===BF&&G.oFx&&!prevO.length)notes.push('상대의 나비 — 이전에 쓴 패가 없어 효과가 없었다');
+  G.res={pk,ok,pa,oa,pT,oT,out,amt,notes,pBet:G.pBet,oBet:G.oBet};
+  const R=REACT[G.opp];
+  G.bubble=out==='win'?pick(R.lose):out==='lose'?pick(R.win):pick(R.tie);
+  sfx(out==='win'?'win':out==='lose'?'lose':'tie');
+  if(out==='lose'){const m=$('#me');m.classList.remove('shake');void m.offsetWidth;m.classList.add('shake')}
+}
+function afterReveal(){
+  if(G.pBfPending){G.phase='butterfly';render();return}
+  endRound();
+}
+function endRound(){
+  if(G.pW>=2||G.oW>=2){duelEnd(`${josa(CH[G.pW>=2?G.pc:G.opp].name,'이','가')} 먼저 두 판을 가져갔네.`);return}
+  if(G.round>=3){duelEnd('세 라운드가 끝났네.');return}
+  beginRound();
+}
+function duelEnd(why){
+  const P=CH[G.pc],O=CH[G.opp];
+  const pd=G.pLife-G.pStart,od=G.oLife-G.oStart;
+  const r=G.pW>G.oW?'win':G.pW<G.oW?'lose':'draw';
+  G.record.push({opp:G.opp,r,pd,pw:G.pW,ow:G.oW});
+  const sgn=v=>v>0?'+'+v:v;
+  const lines=[['칸',why],
+    [null,`라운드 ${G.pW} : ${G.oW}. 오간 수명은 ${P.name} ${sgn(pd)}년 · ${O.name} ${sgn(od)}년.`],
+    ['칸',r==='win'?`이 결은 ${P.name}의 것일세.`:r==='lose'?`이 결은 ${O.name}의 것일세.`:'이 결은 비겼네.'],
+    [O.name,r==='win'?pick(REACT[G.opp].lose):r==='lose'?pick(REACT[G.opp].win):REACT[G.opp].tie[0]]];
+  dialogue(lines,nextDuel,O.glyph);
+}
+function nextDuel(){
+  G.duel++;
+  if(G.duel>=3){ending();return}
+  dialogue([['칸',`잠시 숨을 고르게. 다음 상대는 ${CH[G.order[G.duel]].name}일세.`],[null,`촛불 하나가 꺼지고, 새로 켜진다. 오간 수명이 모두 제자리로 돌아간다. 당신의 수명은 다시 ${G.pBase}년.`]],startDuel);
+}
+function ending(){
+  const P=CH[G.pc];
+  const open='세 개의 가면이 각자의 얼굴로 돌아간다. 모두 살아서, 조금씩 다른 무게의 수명을 지고.';
+  dialogue([[null,open]].concat(ENDING[G.pc]).concat([['칸','수명결을 마치네. …"아버지"께서 이 판을 만드신 이유를, 자네는 이제 알 걸세.']]),
+    ()=>{
+      const lab={win:'<span class="pos">승리</span>',lose:'<span class="neg">패배</span>',draw:'무승부'};
+      $('#endTxt').innerHTML=`${josa(P.name,'은','는')} 세 번의 수명결을 마쳤다.<br><br>`+
+        G.record.map((r,i)=>`제${i+1}결 · ${CH[r.opp].name} — ${lab[r.r]} ${r.pw}:${r.ow} (${r.pd>0?'+':''}${r.pd}년)`).join('<br>')+
+        `<br><br>결 성적 <b style="color:#e8c27a">${G.record.filter(r=>r.r==='win').length}승 ${G.record.filter(r=>r.r==='lose').length}패${G.record.some(r=>r.r==='draw')?' '+G.record.filter(r=>r.r==='draw').length+'무':''}</b><br>세 결의 수명 증감 합계 <b style="color:#e8c27a">${(t=>t>0?'+'+t:t)(G.record.reduce((a,r)=>a+r.pd,0))}년</b> · 총 ${G.totalRounds}라운드`;
+      $('#ending').classList.add('on')},P.glyph);
+}
+
+/* ---------- 렌더 ---------- */
+function maskHTML(id,cls){const c=CH[id];return `<div class="mask ${cls||''}" style="border-color:${c.col};color:${c.col}">${c.glyph}</div>`}
+function render(){
+  const P=CH[G.pc],O=CH[G.opp],ph=G.phase;
+  const hideO=(ph==='select'||ph==='bet');
+  // 상대
+  let oh=`<div class="row">${maskHTML(G.opp,'mini')}<div class="who"><div class="n">${O.name}</div><div class="h">${O.house} · ${O.mask}</div></div>
+    <div class="life">${Math.max(0,G.oLife)}<small>년</small></div><div class="backs">${G.handO.map(()=>'<div class="back"></div>').join('')}</div></div>`;
+  if(G.usedO.length)oh+=`<div class="used">사용한 패 ${G.usedO.map(chip).join('')}</div>`;
+  oh+=`<div class="bubble ${G.bubble?'on':''}">${G.bubble?`<b style="color:var(--gold)">${O.name}</b> — ${G.bubble}`:''}</div>`;
+  $('#opp').innerHTML=oh;
+  // 탁자
+  const tot=Math.max(1,G.pLife+G.oLife);
+  let t=`<div class="scale"><i style="width:${Math.max(0,G.pLife)/tot*100}%"></i></div>
+    <div class="thead"><span>제${G.duel+1}결 · <b>${G.round}라운드</b> · 승 <b>${G.pW} : ${G.oW}</b></span><span><button class="bSnd" style="opacity:${soundOn?1:.35}">♪</button> <button id="bRules2">규칙 · 상성</button></span></div>`;
+  if(ph==='select'){
+    t+=`<div class="waiting"><div class="artifact"></div>낼 패를 한 장 고르게.</div>`;
+  } else if(ph==='bet'){
+    const k=G.handP[G.sel];
+    t+=`<div class="commit">${cardHTML(k,'big flip')}<div class="waiting" style="text-align:left">상대도 패를 냈다.<br>이제 걸 수명을<br>정하게.</div></div>`;
+    if(G.intel)t+=`<div class="intelbox">${G.intel}</div>`;
+  } else {
+    const r=G.res,sg=v=>v>0?`<span class="pos">+${v}</span>`:v<0?`<span class="neg">${v}</span>`:'0';
+    const res=r.out==='win'?`<b class="w">승리</b> — ${josa(O.name,'이','가')} 수명 <b class="w">${r.amt}년</b>을 넘겼다.`:
+      r.out==='lose'?`<b class="l">패배</b> — 수명 <b class="l">${r.amt}년</b>을 ${O.name}에게 넘겼다.`:
+      `<b>무승부</b> — 수명은 오가지 않았다. 다음 라운드로 넘어간다.`;
+    t+=`<div class="reveal"><div class="rvcards"><div class="rvcol"><div class="lb">${O.name}</div>${cardHTML(r.ok,'big '+(ph==='reveal'?'flip':''))}</div><div class="vs">VS</div><div class="rvcol"><div class="lb">${P.name} (나)</div>${cardHTML(r.pk,'big')}</div></div>
+      <table class="bd"><tr><td></td><td>${O.name}</td><td>나</td></tr>
+      <tr><td>등급</td><td>${KINDS[r.ok].gr} · ${KINDS[r.ok].s}</td><td>${KINDS[r.pk].gr} · ${KINDS[r.pk].s}</td></tr>
+      <tr><td>배팅</td><td>${r.oBet}</td><td>${r.pBet}</td></tr>
+      <tr><td>상성</td><td>${sg(r.oa)}</td><td>${sg(r.pa)}</td></tr>
+      <tr class="tot"><td>총합</td><td>${r.oT}</td><td>${r.pT}</td></tr></table>
+      <div class="res">${res}</div>${r.notes.length?`<div class="notes">${r.notes.join('<br>')}</div>`:''}</div>`;
+  }
+  $('#table').innerHTML=t;$('#bRules2').onclick=openRules;$('#table .bSnd').onclick=toggleSound;
+  // 나
+  let mh=`<div class="row">${maskHTML(G.pc,'mini')}<div class="who"><div class="n">${P.name} <span style="font-size:11px;color:var(--dim)">(나)</span></div><div class="h">${P.house}</div></div><div class="life">${Math.max(0,G.pLife)}<small>년</small></div></div>`;
+  if(G.usedP.length&&ph!=='butterfly')mh+=`<div class="used">사용한 패 ${G.usedP.map(chip).join('')}</div>`;
+  if(ph==='select'){
+    mh+=`<div class="hand">${G.handP.map((k,i)=>cardHTML(k,G.sel===i?'sel':'').replace('class="card','data-i="'+i+'" class="card')).join('')}</div>`;
+    let hint='패를 터치해 고르게.';
+    if(G.sel!=null){const k=G.handP[G.sel];hint=`${KINDS[k].n}: <span class="pos">이김</span> ${KINDS[BEAT[k]].n} / <span class="neg">짐</span> ${KINDS[loserOf(k)].n}`}
+    mh+=`<div class="shint">${hint}</div><div class="actrow"><button class="decl" id="bCommit" ${G.sel==null?'disabled':''}>패를 낸다</button></div>`;
+  } else if(ph==='bet'){
+    mh+=`<div class="hand">${G.handP.map((k,i)=>i===G.sel?'':cardHTML(k)).join('')}</div>
+      <div class="ctrl"><button class="sb" id="bMinus">−</button><div class="betv">${G.pBet}<small>년 배팅 · +${G.pBet}점</small></div><button class="sb" id="bPlus">+</button><button class="ai" id="bAll">최대</button></div>
+      <div class="actrow"><button class="decl" id="bDecl">선 언</button></div>`;
+  } else if(ph==='reveal'){
+    mh+=`<div class="actrow" style="margin-top:10px"><button class="decl" id="bNext">계 속</button></div>`;
+  } else if(ph==='butterfly'){
+    mh+=`<div class="shint" style="margin-top:6px">나비 — 이전에 쓴 패 1장을 다시 손에 넣게.</div><div class="pickrow">${G.pBfPool.map((k,i)=>cardHTML(k).replace('class="card','data-b="'+i+'" class="card')).join('')}</div>`;
+  }
+  $('#me').innerHTML=mh;
+  if(ph==='select'){
+    document.querySelectorAll('#me .card[data-i]').forEach(el=>el.onclick=()=>{G.sel=+el.dataset.i;sfx('tap');render()});
+    $('#bCommit').onclick=commitCard;
+  } else if(ph==='bet'){
+    $('#bMinus').onclick=()=>{G.pBet=Math.max(MIN_BET,G.pBet-1);sfx('tap');render()};
+    $('#bPlus').onclick=()=>{G.pBet=Math.min(MAX_BET,G.pBet+1);sfx('tap');render()};
+    $('#bAll').onclick=()=>{G.pBet=MAX_BET;sfx('coin');render()};
+    $('#bDecl').onclick=()=>{sfx('flip');declare()};
+  } else if(ph==='reveal'){
+    $('#bNext').onclick=()=>{sfx('tap');afterReveal()};
+  } else if(ph==='butterfly'){
+    document.querySelectorAll('#me .card[data-b]').forEach(el=>el.onclick=()=>{
+      const k=G.pBfPool[+el.dataset.b];G.usedP.splice(G.usedP.indexOf(k),1);G.handP.push(k);G.pBfPending=false;
+      sfx('skill');toast(`${KINDS[k].n} 패가 손으로 돌아왔다.`);endRound()});
+  }
+}
+
+/* ---------- 대화 ---------- */
+let DQ=[],DCB=null;
+function dialogue(lines,cb,bgGlyph){
+  DQ=lines.slice();DCB=cb;$('#dlgBg').textContent=bgGlyph||'';$('#dlg').classList.add('on');nextLine();
+}
+function nextLine(){
+  if(!DQ.length){$('#dlg').classList.remove('on');const c=DCB;DCB=null;if(c)c();return}
+  const [n,t]=DQ.shift();
+  const box=$('#dbox');box.style.animation='none';void box.offsetWidth;box.style.animation='';
+  $('#dn').textContent=n||'';$('#dt').textContent=t;$('#dt').className='dt'+(n?'':' nar');
+}
+$('#dlg').onclick=()=>{sfx('tap');nextLine()};
+
+/* ---------- 화면 ---------- */
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));$('#'+id).classList.add('on')}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
+function openRules(){$('#rules').classList.add('on')}
+(function(){
+  const nc=k=>`<b style="color:${KINDS[k].col==='#1d1d1d'?'#ddd':KINDS[k].col}">${KINDS[k].g} ${KINDS[k].n}</b>`;
+  $('#fxTable').innerHTML='<tr><td>패</td><td>등급</td><td>효과</td></tr>'+[SW,CR,DE,BF,BO].map(k=>`<tr><td>${nc(k)}</td><td>${KINDS[k].gr} (${KINDS[k].s})</td><td style="text-align:left">${KINDS[k].fx}</td></tr>`).join('');
+  $('#affTable').innerHTML='<tr><td>이긴다 (+3)</td><td></td><td>진다 (−1)</td></tr>'+[SW,CR,BF,BO,DE].map(k=>`<tr><td>${nc(k)}</td><td>&gt;</td><td>${nc(BEAT[k])}</td></tr>`).join('');
+  const e=$('#embers');for(let i=0;i<24;i++){const s=document.createElement('span');s.className='ember';s.style.left=rnd(100)+'%';s.style.animationDuration=(6+Math.random()*8)+'s';s.style.animationDelay=(-Math.random()*12)+'s';e.appendChild(s)}
+})();
+let pickSel=null;
+function renderSelect(){
+  $('#cgrid').innerHTML=IDS.map(id=>{const c=CH[id];return `<div class="cc ${pickSel===id?'sel':''}" data-id="${id}">${maskHTML(id)}<div class="nm">${c.name}</div><div class="hs">${c.house}</div><div class="bl">${c.blurb}</div></div>`}).join('');
+  document.querySelectorAll('.cc').forEach(el=>el.onclick=()=>{pickSel=el.dataset.id;sfx('tap');renderSelect()});
+  $('#bPick').disabled=!pickSel;
+}
+$('#bStart').onclick=()=>{initAudio();pickSel=null;renderSelect();show('select')};
+$('#bPick').onclick=()=>{if(pickSel){sfx('skill');newRun(pickSel)}};
+$('#bRules1').onclick=openRules;
+$('#bRulesClose').onclick=()=>$('#rules').classList.remove('on');
+$('#rules').onclick=e=>{if(e.target.id==='rules')$('#rules').classList.remove('on')};
+$('#bEndTitle').onclick=()=>{$('#ending').classList.remove('on');show('title')};
+
+/* ---------- 소리 ---------- */
+let AC=null,drone=null,soundOn=true;
+/* 배경음악: 유튜브 영상 (인터넷 연결 필요). 재생이 안 되면 합성 배경음으로 대체 */
+const BGM_ID='uJiqoJnHdAs';
+let yt=null,ytOK=false,bgmStarted=false;
+function initAudio(){
+  if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+  if(AC&&AC.state==='suspended')AC.resume();
+  if(!bgmStarted){bgmStarted=true;startBGM()}
+}
+function startBGM(){
+  const fallback=setTimeout(()=>{if(!ytOK)startDrone()},9000);
+  window.onYouTubeIframeAPIReady=()=>{
+    yt=new YT.Player('yt',{width:200,height:120,videoId:BGM_ID,
+      playerVars:{autoplay:1,loop:1,playlist:BGM_ID,controls:0,playsinline:1,disablekb:1,rel:0},
+      events:{
+        onReady:e=>{e.target.setVolume(45);if(soundOn)e.target.playVideo()},
+        onStateChange:e=>{if(e.data===YT.PlayerState.PLAYING){ytOK=true;clearTimeout(fallback);stopDrone()}
+          if(e.data===YT.PlayerState.ENDED){e.target.seekTo(0);e.target.playVideo()}},
+        onError:()=>{ytOK=false;clearTimeout(fallback);startDrone()}
+      }});
+  };
+  const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';
+  sc.onerror=()=>{clearTimeout(fallback);startDrone()};
+  document.head.appendChild(sc);
+}
+function startDrone(){
+  if(!AC||drone)return;
+  const g=AC.createGain();g.gain.value=0;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=260;
+  [49,73.4,98.2].forEach((fr,i)=>{const o=AC.createOscillator();o.type=i?'sine':'sawtooth';o.frequency.value=fr;
+    const l=AC.createOscillator();l.frequency.value=.05+i*.04;const la=AC.createGain();la.gain.value=1.2;l.connect(la);la.connect(o.frequency);l.start();o.connect(f);o.start()});
+  f.connect(g);g.connect(AC.destination);g.gain.linearRampToValueAtTime(soundOn?.03:0,AC.currentTime+4);drone=g;
+}
+function stopDrone(){if(drone&&AC)drone.gain.setTargetAtTime(0,AC.currentTime,.3)}
+function toggleSound(){
+  initAudio();soundOn=!soundOn;
+  if(ytOK&&yt){soundOn?yt.playVideo():yt.pauseVideo()}
+  else if(yt&&soundOn){try{yt.playVideo()}catch(e){}}
+  if(drone&&AC&&!ytOK)drone.gain.setTargetAtTime(soundOn?.03:0,AC.currentTime,.3);
+  document.querySelectorAll('.bSnd').forEach(b=>b.style.opacity=soundOn?1:.35);
+}
+function tone(fr,dur,type,vol,to,delay){
+  if(!AC||!soundOn)return;const t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();
+  o.type=type;o.frequency.setValueAtTime(fr,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+.05);
+}
+function sfx(k){
+  if(!AC)return;
+  if(k==='tap')tone(620,.05,'sine',.04);
+  else if(k==='flip'){tone(300,.08,'triangle',.08,900);tone(900,.06,'triangle',.05,300,.08)}
+  else if(k==='coin')[1200,1500,1800].forEach((f,i)=>tone(f,.12,'sine',.05,null,i*.05));
+  else if(k==='skill')tone(440,.5,'sine',.06,880);
+  else if(k==='win')[523,659,784].forEach((f,i)=>tone(f,.4,'sine',.07,null,i*.08));
+  else if(k==='lose')tone(150,.5,'square',.05,70);
+  else if(k==='tie')tone(330,.3,'triangle',.05);
+  else if(k==='die')tone(180,1.6,'triangle',.12,40);
+}
+</script>
+</body>
+</html>
